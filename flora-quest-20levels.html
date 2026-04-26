@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌿 Flora Quest — 20 Levels</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Crimson+Pro:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --moss:#2d4a22;--fern:#4a7c3f;--sage:#7aad6e;--mint:#a8d5a2;
+    --cream:#f5f0e8;--parchment:#ede5d0;--bark:#6b4f3a;
+    --gold:#c9a84c;--amber:#e8c97a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Crimson Pro',serif;background:var(--moss);min-height:100vh;overflow-x:hidden;position:relative;}
+  body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 20% 20%,rgba(74,124,63,.35) 0%,transparent 50%),radial-gradient(ellipse at 80% 80%,rgba(45,74,34,.5) 0%,transparent 50%),radial-gradient(ellipse at 50% 50%,rgba(30,50,20,.8) 0%,transparent 80%);pointer-events:none;z-index:0;}
+  .leaf-bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+  .leaf-bg span{position:absolute;opacity:.06;animation:floatLeaf linear infinite;}
+  @keyframes floatLeaf{0%{transform:translateY(100vh) rotate(0deg);opacity:0;}10%{opacity:.06;}90%{opacity:.06;}100%{transform:translateY(-200px) rotate(360deg);opacity:0;}}
+  .screen{display:none;position:relative;z-index:1;min-height:100vh;align-items:center;justify-content:center;padding:20px;}
+  .screen.active{display:flex;flex-direction:column;}
+
+  /* TITLE */
+  #title-screen{text-align:center;gap:20px;}
+  .title-ornament{font-size:75px;filter:drop-shadow(0 0 20px rgba(168,213,162,.5));animation:pulse 3s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);filter:drop-shadow(0 0 35px rgba(168,213,162,.8));}}
+  h1.game-title{font-family:'Playfair Display',serif;font-size:clamp(2.8rem,8vw,5.5rem);font-weight:900;color:var(--cream);line-height:1;letter-spacing:-1px;text-shadow:0 4px 20px rgba(0,0,0,.4);}
+  h1.game-title span{color:var(--amber);font-style:italic;}
+  .subtitle{font-size:1.2rem;color:var(--mint);font-weight:300;letter-spacing:3px;text-transform:uppercase;}
+  .level-map{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;max-width:520px;margin:4px 0;}
+  .lm-dot{width:36px;height:36px;border-radius:50%;border:2px solid rgba(168,213,162,.25);display:flex;align-items:center;justify-content:center;font-size:1.1rem;opacity:.45;}
+  .game-description{max-width:480px;color:var(--mint);font-size:1.05rem;line-height:1.7;opacity:.9;}
+  .btn-primary{cursor:pointer;border:none;font-family:'Crimson Pro',serif;font-size:1.25rem;font-weight:700;border-radius:50px;padding:15px 48px;background:linear-gradient(135deg,var(--gold),var(--amber));color:var(--moss);box-shadow:0 8px 30px rgba(201,168,76,.4);transition:all .3s;}
+  .btn-primary:hover{transform:translateY(-3px);box-shadow:0 14px 40px rgba(201,168,76,.5);}
+
+  /* GAME */
+  #game-screen{gap:18px;}
+  .game-header{width:100%;max-width:760px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+  .level-badge{background:rgba(168,213,162,.15);border:1px solid rgba(168,213,162,.3);border-radius:50px;padding:7px 18px;color:var(--mint);font-size:.88rem;letter-spacing:2px;text-transform:uppercase;}
+  .level-badge strong{color:var(--amber);font-family:'Playfair Display',serif;}
+  .score-display{background:rgba(201,168,76,.15);border:1px solid rgba(201,168,76,.3);border-radius:50px;padding:7px 18px;color:var(--amber);font-size:1rem;font-family:'Playfair Display',serif;}
+  .progress-wrap{width:100%;max-width:760px;}
+  .progress-info{display:flex;justify-content:space-between;color:rgba(168,213,162,.6);font-size:.82rem;margin-bottom:5px;letter-spacing:1px;text-transform:uppercase;}
+  .progress-bar{height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--fern),var(--amber));border-radius:3px;transition:width .5s ease;}
+  .lives-display{display:flex;gap:3px;font-size:1.2rem;}
+  .heart{transition:all .3s;}
+  .heart.lost{opacity:.2;filter:grayscale(1);transform:scale(.8);}
+
+  /* OVERALL LEVEL PROGRESS */
+  .overall-progress{width:100%;max-width:760px;display:flex;align-items:center;gap:10px;}
+  .overall-label{color:rgba(168,213,162,.5);font-size:.75rem;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;}
+  .overall-bar{flex:1;height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden;}
+  .overall-fill{height:100%;background:linear-gradient(90deg,var(--gold),var(--sage));border-radius:2px;transition:width .5s ease;}
+
+  /* CARD */
+  .card{width:100%;max-width:760px;background:linear-gradient(160deg,var(--parchment) 0%,var(--cream) 100%);border-radius:24px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4),0 2px 4px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.6);animation:cardIn .5s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes cardIn{from{opacity:0;transform:translateY(30px) scale(.97);}to{opacity:1;transform:translateY(0) scale(1);}}
+  .card-illustration{width:100%;height:200px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .plant-svg-container{width:100%;height:100%;display:flex;align-items:center;justify-content:center;position:relative;}
+  .plant-emoji-main{font-size:85px;z-index:2;filter:drop-shadow(0 8px 16px rgba(0,0,0,.3));animation:sway 4s ease-in-out infinite;}
+  @keyframes sway{0%,100%{transform:rotate(-3deg) scale(1);}50%{transform:rotate(3deg) scale(1.04);}}
+  .plant-deco{position:absolute;font-size:38px;opacity:.22;animation:sway 5s ease-in-out infinite reverse;}
+  .card-level-tag{position:absolute;top:12px;right:12px;background:rgba(45,74,34,.8);color:var(--mint);padding:4px 13px;border-radius:20px;font-size:.78rem;letter-spacing:2px;text-transform:uppercase;backdrop-filter:blur(8px);}
+  .card-body{padding:24px 28px 28px;}
+  .question-number{font-size:.78rem;color:var(--fern);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;}
+  .question-text{font-family:'Playfair Display',serif;font-size:clamp(1.1rem,2.8vw,1.4rem);color:var(--moss);line-height:1.5;margin-bottom:20px;font-weight:700;}
+  .options-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media(max-width:500px){.options-grid{grid-template-columns:1fr;}.card-body{padding:18px;}}
+  .option-btn{background:white;border:2px solid rgba(74,124,63,.15);border-radius:14px;padding:12px 14px;font-family:'Crimson Pro',serif;font-size:1.02rem;color:var(--bark);cursor:pointer;text-align:left;transition:all .25s ease;display:flex;align-items:flex-start;gap:9px;line-height:1.4;position:relative;overflow:hidden;}
+  .option-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(74,124,63,.07),transparent);opacity:0;transition:opacity .2s;}
+  .option-btn:hover:not(:disabled)::before{opacity:1;}
+  .option-btn:hover:not(:disabled){border-color:var(--fern);transform:translateY(-2px);box-shadow:0 6px 20px rgba(74,124,63,.15);}
+  .option-letter{min-width:24px;height:24px;background:var(--parchment);border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;color:var(--fern);font-family:'Playfair Display',serif;flex-shrink:0;transition:all .25s;}
+  .option-btn:hover:not(:disabled) .option-letter{background:var(--fern);color:white;}
+  .option-btn.correct{background:linear-gradient(135deg,#e8f5e3,#d4edcc);border-color:var(--fern);color:var(--moss);animation:correctPop .4s ease;}
+  .option-btn.correct .option-letter{background:var(--fern);color:white;}
+  @keyframes correctPop{0%{transform:scale(1);}50%{transform:scale(1.04);}100%{transform:scale(1);}}
+  .option-btn.wrong{background:linear-gradient(135deg,#fdecea,#fbd8d4);border-color:#e57373;color:#b71c1c;}
+  .option-btn.wrong .option-letter{background:#e57373;color:white;}
+  .option-btn:disabled{cursor:default;transform:none!important;}
+  .feedback-bar{margin-top:14px;padding:12px 16px;border-radius:12px;font-size:.97rem;line-height:1.5;display:none;align-items:flex-start;gap:9px;animation:fadeIn .3s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+  .feedback-bar.show{display:flex;}
+  .feedback-bar.correct-fb{background:#e8f5e3;color:var(--moss);border:1px solid rgba(74,124,63,.2);}
+  .feedback-bar.wrong-fb{background:#fdecea;color:#b71c1c;border:1px solid rgba(229,115,115,.2);}
+  .feedback-icon{font-size:1.3rem;flex-shrink:0;}
+  .feedback-text strong{display:block;margin-bottom:2px;}
+  .next-btn-wrap{margin-top:16px;display:flex;justify-content:flex-end;}
+  .btn-next{background:var(--moss);color:var(--mint);font-family:'Crimson Pro',serif;font-size:.97rem;font-weight:500;padding:11px 28px;border:none;border-radius:50px;cursor:pointer;display:none;align-items:center;gap:7px;transition:all .3s;letter-spacing:.5px;}
+  .btn-next.show{display:flex;animation:fadeIn .3s ease;}
+  .btn-next:hover{background:var(--fern);transform:translateX(4px);}
+
+  /* LEVEL COMPLETE */
+  #level-complete-screen{text-align:center;gap:18px;}
+  .trophy-icon{font-size:72px;animation:trophyBounce .6s cubic-bezier(.34,1.56,.64,1);}
+  @keyframes trophyBounce{from{transform:scale(0) rotate(-20deg);opacity:0;}to{transform:scale(1) rotate(0);opacity:1;}}
+  .level-complete-card{background:linear-gradient(160deg,var(--parchment),var(--cream));border-radius:24px;padding:36px;max-width:500px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.4);text-align:center;}
+  .lc-title{font-family:'Playfair Display',serif;font-size:2rem;font-weight:900;color:var(--moss);margin-bottom:4px;}
+  .lc-level{color:var(--fern);font-size:.9rem;letter-spacing:3px;text-transform:uppercase;margin-bottom:20px;}
+  .stars-row{display:flex;justify-content:center;gap:7px;margin:14px 0;font-size:2.3rem;}
+  .star{animation:starPop .4s cubic-bezier(.34,1.56,.64,1) both;}
+  .star:nth-child(1){animation-delay:.1s;}.star:nth-child(2){animation-delay:.25s;}.star:nth-child(3){animation-delay:.4s;}
+  @keyframes starPop{from{transform:scale(0);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .lc-score{font-size:1.05rem;color:var(--bark);margin-bottom:7px;}
+  .lc-score span{color:var(--fern);font-weight:700;font-family:'Playfair Display',serif;font-size:1.2rem;}
+  .lc-fact{background:rgba(74,124,63,.08);border-left:3px solid var(--fern);border-radius:0 10px 10px 0;padding:11px 15px;text-align:left;margin:14px 0;font-size:.92rem;color:var(--bark);line-height:1.6;}
+  .lc-fact strong{color:var(--moss);display:block;margin-bottom:2px;font-size:.77rem;letter-spacing:1px;text-transform:uppercase;}
+  .btn-continue{background:linear-gradient(135deg,var(--gold),var(--amber));color:var(--moss);font-weight:700;font-size:1.15rem;padding:13px 38px;border-radius:50px;border:none;cursor:pointer;font-family:'Crimson Pro',serif;box-shadow:0 8px 25px rgba(201,168,76,.35);transition:all .3s;}
+  .btn-continue:hover{transform:translateY(-3px);box-shadow:0 14px 35px rgba(201,168,76,.45);}
+  .overall-progress-lc{margin:10px 0;font-size:.82rem;color:var(--fern);letter-spacing:1px;}
+
+  /* FINAL */
+  #final-screen{text-align:center;gap:20px;}
+  .final-card{background:linear-gradient(160deg,var(--parchment),var(--cream));border-radius:24px;padding:44px 36px;max-width:540px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.45);}
+  .final-trophy{font-size:85px;animation:trophyBounce .7s cubic-bezier(.34,1.56,.64,1);}
+  .final-title{font-family:'Playfair Display',serif;font-size:2.3rem;font-weight:900;color:var(--moss);line-height:1.1;margin:10px 0 5px;}
+  .final-subtitle{color:var(--fern);font-size:.92rem;letter-spacing:2px;text-transform:uppercase;margin-bottom:20px;}
+  .final-score-big{font-family:'Playfair Display',serif;font-size:3.8rem;font-weight:900;color:var(--moss);line-height:1;}
+  .final-score-big span{font-size:1.4rem;color:var(--fern);}
+  .rank-badge{display:inline-block;background:linear-gradient(135deg,var(--moss),var(--fern));color:var(--amber);padding:9px 26px;border-radius:50px;font-family:'Playfair Display',serif;font-size:1.05rem;font-style:italic;margin:14px 0;box-shadow:0 4px 15px rgba(45,74,34,.3);}
+  .final-stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:18px 0;}
+  .stat-pill{background:rgba(74,124,63,.1);border:1px solid rgba(74,124,63,.2);border-radius:12px;padding:11px 18px;text-align:center;}
+  .stat-pill .num{font-family:'Playfair Display',serif;font-size:1.7rem;font-weight:700;color:var(--moss);display:block;}
+  .stat-pill .lbl{font-size:.77rem;color:var(--fern);letter-spacing:1px;text-transform:uppercase;}
+  .btn-replay{background:linear-gradient(135deg,var(--gold),var(--amber));color:var(--moss);font-weight:700;font-size:1.15rem;padding:13px 42px;border-radius:50px;border:none;cursor:pointer;font-family:'Crimson Pro',serif;box-shadow:0 8px 25px rgba(201,168,76,.35);transition:all .3s;}
+  .btn-replay:hover{transform:translateY(-3px);box-shadow:0 14px 35px rgba(201,168,76,.45);}
+</style>
+</head>
+<body>
+<div class="leaf-bg" id="leafBg"></div>
+
+<!-- TITLE -->
+<div class="screen active" id="title-screen">
+  <div class="title-ornament">🌿</div>
+  <h1 class="game-title">Flora<span>Quest</span></h1>
+  <p class="subtitle">Plant Kingdom · 20 Levels</p>
+  <div class="level-map" id="level-map"></div>
+  <p class="game-description">Explore 20 botanical realms — from basic plant biology to the secrets of the Amazon. 3 questions per level, 60 challenges total. How far can you go?</p>
+  <button class="btn-primary" onclick="startGame()">✦ Begin the Quest ✦</button>
+</div>
+
+<!-- GAME -->
+<div class="screen" id="game-screen">
+  <div class="game-header">
+    <div class="level-badge">Level <strong id="level-num">1</strong> · <span id="level-name">Seeds</span></div>
+    <div class="score-display">⭐ <span id="score-display">0</span> pts</div>
+  </div>
+  <div class="overall-progress">
+    <span class="overall-label">Overall</span>
+    <div class="overall-bar"><div class="overall-fill" id="overall-fill" style="width:0%"></div></div>
+    <span class="overall-label" id="overall-label">0/20</span>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="q-counter">Question 1 of 3</span>
+      <div class="lives-display" id="lives-display"></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+  <div class="card" id="quiz-card">
+    <div class="card-illustration" id="card-illustration">
+      <div class="plant-svg-container" id="plant-art"></div>
+      <div class="card-level-tag" id="card-level-tag">Level 1</div>
+    </div>
+    <div class="card-body">
+      <p class="question-number" id="q-number">QUESTION 1</p>
+      <p class="question-text" id="question-text">Loading...</p>
+      <div class="options-grid" id="options-grid"></div>
+      <div class="feedback-bar" id="feedback-bar">
+        <span class="feedback-icon" id="feedback-icon"></span>
+        <div class="feedback-text" id="feedback-text"></div>
+      </div>
+      <div class="next-btn-wrap">
+        <button class="btn-next" id="next-btn" onclick="nextQuestion()">Next <span>→</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LEVEL COMPLETE -->
+<div class="screen" id="level-complete-screen">
+  <div class="trophy-icon" id="lc-trophy">🌟</div>
+  <div class="level-complete-card">
+    <div class="lc-title" id="lc-title">Level Complete!</div>
+    <div class="lc-level" id="lc-level">SEEDS</div>
+    <div class="stars-row" id="stars-row"></div>
+    <div class="lc-score">Level score: <span id="lc-score-val">0</span> pts</div>
+    <div class="overall-progress-lc" id="lc-overall">Level 1 of 20 complete</div>
+    <div class="lc-fact" id="lc-fact"><strong>🌿 Did you know?</strong><span id="lc-fact-text"></span></div>
+    <button class="btn-continue" id="continue-btn" onclick="nextLevel()">Continue →</button>
+  </div>
+</div>
+
+<!-- FINAL -->
+<div class="screen" id="final-screen">
+  <div class="final-card">
+    <div class="final-trophy">🏆</div>
+    <div class="final-title">Quest Complete!</div>
+    <div class="final-subtitle">All 20 Levels Conquered</div>
+    <div class="final-score-big" id="final-score-big">0<span>/600</span></div>
+    <div class="rank-badge" id="rank-badge">🌿 Botanist in Training</div>
+    <div class="final-stats">
+      <div class="stat-pill"><span class="num" id="final-correct">0</span><span class="lbl">Correct</span></div>
+      <div class="stat-pill"><span class="num" id="final-levels">20</span><span class="lbl">Levels</span></div>
+      <div class="stat-pill"><span class="num" id="final-accuracy">0%</span><span class="lbl">Accuracy</span></div>
+    </div>
+    <button class="btn-replay" onclick="startGame()">🌱 Play Again</button>
+  </div>
+</div>
+
+<script>
+const LEVELS = [
+  // ── 1 ──────────────────────────────────────────────────────────────────────
+  { id:1, name:"Seeds & Germination", emoji:"🌱",
+    bg:"linear-gradient(135deg,#2d5a27,#4a7c3f)",
+    fact:"Some seeds can remain dormant for thousands of years and still germinate — a 2,000-year-old date palm seed found at Masada fortress was successfully sprouted in 2005.",
+    questions:[
+      { q:"What is the correct sequence of germination in a seed?",
+        art:"🌱🫘🌱", bg:"linear-gradient(135deg,#3a6b30,#5a9b50)",
+        options:["Imbibition → Enzyme activation → Radicle emergence","Radicle emergence → Imbibition → Enzyme activation","Enzyme activation → Radicle emergence → Imbibition","Photosynthesis → Imbibition → Germination"],
+        answer:0, explanation:"Germination starts with imbibition (water uptake), then enzymes activate to digest stored food, finally the radicle (embryonic root) emerges first." },
+      { q:"Which seed structure provides food reserves to fuel germination before photosynthesis begins?",
+        art:"🫘🌾🫘", bg:"linear-gradient(135deg,#6b5a30,#9b8a50)",
+        options:["Testa (seed coat)","Radicle","Cotyledon","Plumule"],
+        answer:2, explanation:"Cotyledons (seed leaves) store starch, proteins, and fats that nourish the embryo until leaves form and the plant can photosynthesize." },
+      { q:"What environmental factor is NOT required for most seeds to germinate?",
+        art:"☀️🌱💧", bg:"linear-gradient(135deg,#3a5a6b,#5a8a9b)",
+        options:["Water","Suitable temperature","Light","Oxygen"],
+        answer:2, explanation:"Most seeds germinate in darkness underground. Light is not required — only water, warmth, and oxygen are universally needed for germination." }
+    ]
+  },
+  // ── 2 ──────────────────────────────────────────────────────────────────────
+  { id:2, name:"Roots & Soil", emoji:"🪱",
+    bg:"linear-gradient(135deg,#4a3a1a,#7a6a2a)",
+    fact:"A single rye grass plant can have over 14 billion root hairs, with a combined length of over 10,000 km — enough to wrap around the Earth's equator.",
+    questions:[
+      { q:"Which type of root system has one main thick root growing downward with smaller lateral roots?",
+        art:"🌱🪱🌱", bg:"linear-gradient(135deg,#5a3a1a,#8a5a2a)",
+        options:["Fibrous root system","Taproot system","Adventitious root system","Prop root system"],
+        answer:1, explanation:"Taproots (e.g., in carrots and dandelions) grow deep to access groundwater. Fibrous roots (e.g., in grasses) spread shallowly near the surface." },
+      { q:"Root hairs increase the plant's ability to absorb water. What do they actually increase?",
+        art:"🌿🪱🌿", bg:"linear-gradient(135deg,#3a5a3a,#5a8a5a)",
+        options:["Root depth","Surface area for absorption","Photosynthesis rate","Stem thickness"],
+        answer:1, explanation:"Root hairs are tiny extensions of epidermal cells that dramatically increase the surface area in contact with soil water and dissolved minerals." },
+      { q:"What is the name of the protective cap at the tip of a root that shields the growing cells?",
+        art:"🌱🌿🌱", bg:"linear-gradient(135deg,#2a4a2a,#4a7a4a)",
+        options:["Epidermis","Root hair zone","Cortex","Root cap"],
+        answer:3, explanation:"The root cap (calyptra) is a thimble-shaped structure that protects the delicate apical meristem as the root pushes through abrasive soil particles." }
+    ]
+  },
+  // ── 3 ──────────────────────────────────────────────────────────────────────
+  { id:3, name:"Leaves & Photosynthesis", emoji:"🍃",
+    bg:"linear-gradient(135deg,#1a4a2a,#2a7a4a)",
+    fact:"A single large tree can absorb up to 48 pounds (22 kg) of CO₂ per year and release enough oxygen to support 2 people.",
+    questions:[
+      { q:"In which organelle does photosynthesis take place?",
+        art:"🍃☀️🍃", bg:"linear-gradient(135deg,#1a5a2a,#2a8a4a)",
+        options:["Mitochondria","Nucleus","Chloroplast","Vacuole"],
+        answer:2, explanation:"Chloroplasts contain chlorophyll, the green pigment that captures light energy. The light reactions occur in the thylakoid membranes, and the Calvin cycle in the stroma." },
+      { q:"What are the small pores on the underside of leaves that regulate gas exchange and water loss?",
+        art:"🌿💧🌿", bg:"linear-gradient(135deg,#2a4a5a,#3a7a8a)",
+        options:["Lenticels","Stomata","Hydathodes","Trichomes"],
+        answer:1, explanation:"Stomata are guarded by two bean-shaped guard cells that swell (open) or shrink (close) to control CO₂ uptake and water vapor loss (transpiration)." },
+      { q:"The overall equation for photosynthesis shows that plants produce glucose and which other substance?",
+        art:"☀️🌿💧", bg:"linear-gradient(135deg,#1a3a5a,#2a5a8a)",
+        options:["Carbon dioxide","Nitrogen","Oxygen","Water vapour only"],
+        answer:2, explanation:"6CO₂ + 6H₂O + light energy → C₆H₁₂O₆ + 6O₂. The oxygen released is a byproduct of splitting water molecules during the light-dependent reactions." }
+    ]
+  },
+  // ── 4 ──────────────────────────────────────────────────────────────────────
+  { id:4, name:"Stems & Transport", emoji:"🌿",
+    bg:"linear-gradient(135deg,#2a4a3a,#4a7a5a)",
+    fact:"Water can travel up a tall tree at speeds of up to 15 meters per hour — driven entirely by evaporation from leaves, without any pump.",
+    questions:[
+      { q:"Which vascular tissue transports water and dissolved minerals from roots to leaves?",
+        art:"🌿🌱🌿", bg:"linear-gradient(135deg,#2a5a3a,#4a8a5a)",
+        options:["Phloem","Cambium","Xylem","Cortex"],
+        answer:2, explanation:"Xylem carries water and inorganic minerals upward via dead, hollow cells. Phloem transports organic sugars (photosynthates) in both directions." },
+      { q:"What force is primarily responsible for drawing water up tall trees through the xylem?",
+        art:"🌳💧🌳", bg:"linear-gradient(135deg,#1a3a4a,#2a5a7a)",
+        options:["Root pressure only","Capillary action only","Transpiration pull (cohesion-tension)","Osmosis alone"],
+        answer:2, explanation:"As water evaporates from leaves (transpiration), it creates tension that pulls water columns upward through the continuous xylem — the cohesion-tension mechanism." },
+      { q:"Annual rings in tree trunks are formed by alternating bands of what two types of xylem?",
+        art:"🪵🌳🪵", bg:"linear-gradient(135deg,#4a3a1a,#7a5a2a)",
+        options:["Xylem and phloem","Early wood and late wood","Heartwood and sapwood","Bark and cambium"],
+        answer:1, explanation:"Early wood (formed in spring) has large, thin-walled cells for fast water transport. Late wood (summer) has small, thick-walled cells — this contrast creates visible rings." }
+    ]
+  },
+  // ── 5 ──────────────────────────────────────────────────────────────────────
+  { id:5, name:"Flowers & Reproduction", emoji:"🌸",
+    bg:"linear-gradient(135deg,#6b2d5a,#9b4a7c)",
+    fact:"The world's smallest flowering plant is Wolffia globosa (duckweed), smaller than a grain of sand. It can flower — and its flower is about 0.3mm long.",
+    questions:[
+      { q:"What is the sticky, receptive tip of the pistil where pollen must land to begin fertilization?",
+        art:"🌺🌸🌺", bg:"linear-gradient(135deg,#8b3a6a,#c96aa0)",
+        options:["Ovary","Style","Stigma","Anther"],
+        answer:2, explanation:"The stigma is the sticky landing platform for pollen. Pollen then grows a tube down the style to reach the ovary where fertilization occurs." },
+      { q:"In double fertilization (unique to flowering plants), what does the second sperm nucleus fuse with to form?",
+        art:"🌼💛🌼", bg:"linear-gradient(135deg,#5a5a1a,#9a9a2a)",
+        options:["Another sperm to form the embryo","The egg to form the seed coat","Two polar nuclei to form endosperm","The style to form the fruit"],
+        answer:2, explanation:"Double fertilization: one sperm fertilizes the egg (forming the embryo), the other fuses with two polar nuclei to form triploid endosperm — the seed's food supply." },
+      { q:"Which floral part develops into the fruit after fertilization?",
+        art:"🍎🌸🍎", bg:"linear-gradient(135deg,#6a1a1a,#aa3a3a)",
+        options:["Petals","Sepals","Stamen","Ovary"],
+        answer:3, explanation:"The ovary wall (pericarp) develops into the fruit surrounding the seeds. In some fruits like apples, the receptacle also swells to form what we eat." }
+    ]
+  },
+  // ── 6 ──────────────────────────────────────────────────────────────────────
+  { id:6, name:"Pollination Strategies", emoji:"🐝",
+    bg:"linear-gradient(135deg,#4a4a1a,#8a8a2a)",
+    fact:"Bees can detect the electric field of a flower — flowers become slightly positively charged after a bee visit, signaling to the next bee that the pollen has been taken.",
+    questions:[
+      { q:"Flowers pollinated by wind (anemophilous) typically have which characteristic?",
+        art:"🌾💨🌾", bg:"linear-gradient(135deg,#4a4a2a,#7a7a4a)",
+        options:["Large, colorful petals and strong scent","Small petals, no scent, abundant light pollen","Tube-shaped flowers for long tongues","Foul smell to attract flies"],
+        answer:1, explanation:"Wind-pollinated flowers are small and inconspicuous (no need to attract animals), produce massive quantities of light, smooth pollen, and have feathery stigmas to catch airborne grains." },
+      { q:"What term describes a mutually evolved relationship between a specific flower and its exclusive pollinator?",
+        art:"🌺🦋🌺", bg:"linear-gradient(135deg,#3a2a5a,#6a4a8a)",
+        options:["Commensalism","Co-evolution (floral specialization)","Parasitism","Convergent evolution"],
+        answer:1, explanation:"Many flowers and pollinators have co-evolved over millions of years. The Madagascar orchid Angraecum sesquipedale has a 30cm nectar spur — Darwin predicted its pollinator before it was found." },
+      { q:"The fig and fig wasp relationship is an example of which ecological interaction?",
+        art:"🫐🌿🫐", bg:"linear-gradient(135deg,#2a3a2a,#4a6a4a)",
+        options:["Predation","Obligate mutualism","Facultative mutualism","Competition"],
+        answer:1, explanation:"Female fig wasps enter the fig to lay eggs, pollinating it in the process. Neither species can reproduce without the other — this obligate mutualism has existed for 90 million years." }
+    ]
+  },
+  // ── 7 ──────────────────────────────────────────────────────────────────────
+  { id:7, name:"Trees & Wood", emoji:"🌳",
+    bg:"linear-gradient(135deg,#1a3a2a,#2d6b4a)",
+    fact:"The Pando aspen grove in Utah is considered the world's largest organism by mass — it's a single tree connected by one massive root system covering 43 hectares.",
+    questions:[
+      { q:"What is the name of the layer of actively dividing cells between the bark and wood that adds new growth each year?",
+        art:"🌲🪵🌲", bg:"linear-gradient(135deg,#3a2a1a,#6b4a2a)",
+        options:["Epidermis","Vascular cambium","Phloem","Pith"],
+        answer:1, explanation:"The vascular cambium is a thin meristematic layer producing xylem (wood) on the inside and phloem (bark) on the outside — responsible for secondary growth and tree ring formation." },
+      { q:"Heartwood differs from sapwood in that it is:",
+        art:"🪵🌳🪵", bg:"linear-gradient(135deg,#4a3a2a,#7a6a4a)",
+        options:["Younger and actively transports water","Dead, darker, and provides structural support","Softer and lighter in color","Found only in tropical trees"],
+        answer:1, explanation:"Heartwood is old, dead xylem tissue in the center of the trunk. It is often darker due to deposited resins and oils, no longer transports water, but provides mechanical strength." },
+      { q:"The General Sherman tree (Giant Sequoia) holds which world record?",
+        art:"🌲🏆🌲", bg:"linear-gradient(135deg,#1a2a4a,#2a4a7a)",
+        options:["Tallest tree on Earth","Oldest living tree","Largest tree by volume","Widest trunk diameter"],
+        answer:2, explanation:"General Sherman has a volume of 1,487 m³ — the largest living tree by volume. The tallest is Hyperion (a Coast Redwood, 116m) and the oldest is a Bristlecone Pine." }
+    ]
+  },
+  // ── 8 ──────────────────────────────────────────────────────────────────────
+  { id:8, name:"Rainforest Plants", emoji:"🌴",
+    bg:"linear-gradient(135deg,#1a4a1a,#2a7a3a)",
+    fact:"The Amazon rainforest produces about 20% of the world's oxygen and contains over 40,000 plant species — many still unknown to science.",
+    questions:[
+      { q:"Epiphytes are plants that grow on other plants. What do they use the host plant for?",
+        art:"🌴🌿🌴", bg:"linear-gradient(135deg,#1a5a1a,#2a8a3a)",
+        options:["Nutrients and water from the host","Physical support only, not nutrients","Shade from direct sunlight","Root anchorage in deep soil"],
+        answer:1, explanation:"Epiphytes (like orchids and bromeliads) use their host for physical support to reach light in the forest canopy. They are NOT parasites — they gather their own water and nutrients from rain and air." },
+      { q:"Which adaptation do many tropical rainforest leaves have to shed water quickly?",
+        art:"💧🍃💧", bg:"linear-gradient(135deg,#1a4a3a,#2a7a5a)",
+        options:["Thick, waxy cuticle only","Drip tips — elongated pointed leaf ends","Rolled edges to funnel water to roots","Upright orientation to minimize water contact"],
+        answer:1, explanation:"Drip tips are long, pointed leaf extensions that channel rainwater to the tip, allowing it to drip off quickly — reducing moisture that could harbour mold and mosses." },
+      { q:"What is the name of the dense, closed canopy layer that receives most sunlight in a tropical rainforest?",
+        art:"🌴☀️🌴", bg:"linear-gradient(135deg,#2a4a1a,#4a7a2a)",
+        options:["Understory","Forest floor","Emergent layer","Canopy layer"],
+        answer:3, explanation:"The canopy (at 30–45m) is the primary photosynthetic zone, absorbing up to 95% of sunlight. Above it, isolated emergent trees poke through to 60m." }
+    ]
+  },
+  // ── 9 ──────────────────────────────────────────────────────────────────────
+  { id:9, name:"Desert Plants", emoji:"🌵",
+    bg:"linear-gradient(135deg,#5a3a1a,#9a6a2a)",
+    fact:"The saguaro cactus can absorb 200 gallons of water in a single rainfall and its accordion-like stem expands to store it — the plant can weigh 80% water.",
+    questions:[
+      { q:"Cactus spines are modified versions of which leaf structure?",
+        art:"🌵☀️🌵", bg:"linear-gradient(135deg,#6a4a1a,#aa7a2a)",
+        options:["Leaf veins","Entire leaves","Stipules","Trichomes (leaf hairs)"],
+        answer:1, explanation:"Cactus spines are highly modified leaves — they reduce water loss (less surface area than flat leaves), provide shade to the stem, and deter herbivores." },
+      { q:"CAM photosynthesis in succulents involves opening stomata at what time?",
+        art:"🌵🌙🌵", bg:"linear-gradient(135deg,#1a1a4a,#2a2a7a)",
+        options:["During midday peak heat","Only during rainfall","At night to minimize water loss","At dawn only"],
+        answer:2, explanation:"CAM (Crassulacean Acid Metabolism) plants open stomata at night when it is cooler, storing CO₂ as malic acid. During the day, stomata close while photosynthesis uses stored CO₂." },
+      { q:"The shallow but extremely wide root system of desert cacti serves what primary function?",
+        art:"🌵🌵🌵", bg:"linear-gradient(135deg,#4a2a1a,#7a4a2a)",
+        options:["Anchoring against wind","Competing with other plants","Rapidly absorbing surface water during rare rains","Accessing deep groundwater tables"],
+        answer:2, explanation:"Cacti roots spread out just 5–10cm deep but up to 15m wide. After desert rains, they absorb water rapidly before it evaporates — sometimes responding within hours." }
+    ]
+  },
+  // ── 10 ──────────────────────────────────────────────────────────────────────
+  { id:10, name:"Carnivorous Plants", emoji:"🪤",
+    bg:"linear-gradient(135deg,#3a1a1a,#6a2a2a)",
+    fact:"The Venus flytrap can count — it requires 2 trigger hairs to be stimulated within 20 seconds to close its trap, preventing energy waste from false triggers like raindrops.",
+    questions:[
+      { q:"Carnivorous plants consume insects primarily to obtain which nutrient absent in their boggy, acidic habitat?",
+        art:"🪤🦟🪤", bg:"linear-gradient(135deg,#3a4a1a,#6a8a2a)",
+        options:["Carbon","Oxygen","Nitrogen","Iron"],
+        answer:2, explanation:"Bogs are nitrogen-poor and highly acidic, making nutrients unavailable from soil. Carnivorous plants digest insects to obtain nitrogen for amino acids, proteins, and nucleic acids." },
+      { q:"Pitcher plants (Nepenthes) trap insects using which mechanism?",
+        art:"🌿🫙🌿", bg:"linear-gradient(135deg,#2a3a4a,#4a5a7a)",
+        options:["Rapid snap trap","Sticky flypaper trap","Pitfall trap with digestive fluid","Suction trap"],
+        answer:2, explanation:"Pitcher plants form deep, fluid-filled cups. Insects attracted by nectar or color slip on the waxy rim, fall in, and are digested by enzymes and bacteria in the fluid below." },
+      { q:"Sundews (Drosera) capture prey using glistening drops on their tentacles. These drops are:",
+        art:"💧🌿💧", bg:"linear-gradient(135deg,#1a3a2a,#2a6a4a)",
+        options:["Water droplets from rain","Toxic poison","Sticky mucilage containing digestive enzymes","Nectar to reward pollinators"],
+        answer:2, explanation:"Sundew tentacles produce thick, sticky mucilage that traps insects on contact. The tentacles then curl inward and digestive enzymes break down the prey over several days." }
+    ]
+  },
+  // ── 11 ──────────────────────────────────────────────────────────────────────
+  { id:11, name:"Fungi & Lichens", emoji:"🍄",
+    bg:"linear-gradient(135deg,#3a2a4a,#6b4a7c)",
+    fact:"The honey fungus (Armillaria ostoyae) in Oregon is the world's largest organism — a single individual covering 9.65 km² and estimated to be 8,650 years old.",
+    questions:[
+      { q:"Fungi are classified separately from plants. What do fungi lack that all plants have?",
+        art:"🍄🌱🍄", bg:"linear-gradient(135deg,#2a3a2a,#4a6a4a)",
+        options:["Cell walls","Ability to reproduce","Chlorophyll for photosynthesis","Multi-cellular structure"],
+        answer:2, explanation:"Fungi cannot photosynthesize — they have no chlorophyll. They are heterotrophs, absorbing organic molecules by secreting digestive enzymes onto their food source." },
+      { q:"Lichens are a symbiotic partnership between fungi and which other organism?",
+        art:"🌿🍄🌿", bg:"linear-gradient(135deg,#3a3a2a,#6a6a4a)",
+        options:["Mosses","Algae or cyanobacteria","Ferns","Bacteria only"],
+        answer:1, explanation:"Lichens are fungi living with photosynthetic partners (green algae and/or cyanobacteria). The fungus provides structure and moisture; the algae/cyanobacteria provide food via photosynthesis." },
+      { q:"Mycorrhizal networks help plants by extending their root reach. In exchange, the fungus receives:",
+        art:"🌱🍄🌱", bg:"linear-gradient(135deg,#2a2a3a,#4a4a6a)",
+        options:["Water from the plant","Oxygen from photosynthesis","Sugars (carbohydrates) from the plant","Mineral nutrients"],
+        answer:2, explanation:"The plant provides up to 30% of its photosynthetically-produced sugars to the mycorrhizal fungus. In return, the fungus dramatically extends the plant's ability to absorb water and phosphorus." }
+    ]
+  },
+  // ── 12 ──────────────────────────────────────────────────────────────────────
+  { id:12, name:"Ferns & Mosses", emoji:"🌿",
+    bg:"linear-gradient(135deg,#1a3a2a,#2a6a4a)",
+    fact:"Tree ferns dominated Earth's forests 360 million years ago — their compressed remains formed much of the world's coal deposits we burn today.",
+    questions:[
+      { q:"Unlike seed plants, ferns and mosses require what environmental condition to complete sexual reproduction?",
+        art:"🌿💧🌿", bg:"linear-gradient(135deg,#1a4a2a,#2a7a4a)",
+        options:["Strong wind","Free water for sperm to swim","Specific pollinators","High temperatures above 30°C"],
+        answer:1, explanation:"Ferns and mosses have flagellated sperm that must swim through a water film to reach eggs. This makes them dependent on moist conditions for sexual reproduction." },
+      { q:"In the fern life cycle, what is the name of the small, heart-shaped, free-living structure that represents the gametophyte generation?",
+        art:"🌱🌿🌱", bg:"linear-gradient(135deg,#2a4a2a,#4a7a4a)",
+        options:["Sporophyll","Rhizome","Prothallus","Sorus"],
+        answer:2, explanation:"The prothallus is the tiny (1cm) heart-shaped gametophyte of ferns. It produces both eggs and sperm, is photosynthetically independent, and lives in moist soil." },
+      { q:"Sori are structures found on the underside of fern fronds. What do they contain?",
+        art:"🍃🌿🍃", bg:"linear-gradient(135deg,#1a3a3a,#2a6a6a)",
+        options:["Pollen grains","Spores for reproduction","Nectar glands","Root nodules"],
+        answer:1, explanation:"Sori are clusters of sporangia (spore cases) on the fern's underside. When mature, they catapult tiny spores into the air — a single frond can release millions of spores." }
+    ]
+  },
+  // ── 13 ──────────────────────────────────────────────────────────────────────
+  { id:13, name:"Plant Hormones", emoji:"⚗️",
+    bg:"linear-gradient(135deg,#1a2a4a,#2a4a7a)",
+    fact:"Ethylene gas is the plant hormone responsible for fruit ripening — that's why placing an unripe banana next to ripe fruit accelerates ripening in both.",
+    questions:[
+      { q:"Which plant hormone is responsible for phototropism (bending toward light)?",
+        art:"🌱☀️🌱", bg:"linear-gradient(135deg,#2a4a2a,#4a7a4a)",
+        options:["Cytokinin","Gibberellin","Auxin (IAA)","Abscisic acid"],
+        answer:2, explanation:"Auxin (IAA) moves away from light, accumulating on the shaded side of a stem. This causes cells there to elongate more, bending the plant toward the light source." },
+      { q:"Which hormone promotes seed dormancy and causes stomata to close during drought stress?",
+        art:"🫘🌿🫘", bg:"linear-gradient(135deg,#3a3a1a,#6a6a2a)",
+        options:["Ethylene","Gibberellin","Auxin","Abscisic acid (ABA)"],
+        answer:3, explanation:"ABA is the 'stress hormone.' During drought, it rapidly triggers guard cell closure (reducing water loss) and induces dormancy to protect the plant from unfavorable conditions." },
+      { q:"Gibberellins were first discovered in Japan through study of a disease where rice plants grew abnormally:",
+        art:"🌾🌾🌾", bg:"linear-gradient(135deg,#3a5a2a,#6a9a4a)",
+        options:["Shorter and wider","Too fast and tall, then fell over","Produced no flowers","Lost their green color"],
+        answer:1, explanation:"'Foolish seedling disease' caused rice plants to grow abnormally tall and then collapse. The fungus Gibberella fujikuroi was producing gibberellin hormones, leading to the discovery of this hormone class." }
+    ]
+  },
+  // ── 14 ──────────────────────────────────────────────────────────────────────
+  { id:14, name:"Aquatic Plants", emoji:"🌊",
+    bg:"linear-gradient(135deg,#1a2a5a,#2a4a8a)",
+    fact:"The giant water lily Victoria amazonica has leaves up to 3 meters wide — strong enough to hold a child — supported by a network of ribs modelled by engineers for the Crystal Palace's iron structure.",
+    questions:[
+      { q:"Aquatic plants like water lilies have leaves with stomata on which surface, and why?",
+        art:"🌊🌿🌊", bg:"linear-gradient(135deg,#1a3a5a,#2a5a8a)",
+        options:["On the underside — to absorb water","On the upper surface — to exchange gas with air","On the stem — to maximize gas exchange","Stomata are absent in aquatic plants"],
+        answer:1, explanation:"Floating leaves have stomata on the upper (adaxial) surface, which is exposed to air. The underside is submerged or sits on water, making stomata there useless for gas exchange." },
+      { q:"Mangrove trees grow in saltwater. How do they prevent excess salt from entering their tissues?",
+        art:"🌊🌳🌊", bg:"linear-gradient(135deg,#1a3a3a,#2a5a5a)",
+        options:["They produce salt-neutralizing chemicals","Salt exclusion at roots, excretion through leaves, or salt-storing cells","They only grow in brackish water","They convert salt into useful nutrients"],
+        answer:1, explanation:"Mangroves use multiple strategies: ultra-filtration at root membranes excludes up to 99% of salt, salt glands on leaves excrete absorbed salt, and some store salt in older leaves before dropping them." },
+      { q:"Aerenchyma tissue, found in aquatic and wetland plants, serves what function?",
+        art:"🌿💨🌿", bg:"linear-gradient(135deg,#1a2a4a,#2a3a6a)",
+        options:["Stores starch for energy","Contains large air spaces to supply oxygen to submerged roots","Provides structural rigidity","Filters pollutants from water"],
+        answer:1, explanation:"Aerenchyma contains large, interconnected air channels that transport oxygen from aerial leaves down to roots submerged in anaerobic (oxygen-free) waterlogged sediments." }
+    ]
+  },
+  // ── 15 ──────────────────────────────────────────────────────────────────────
+  { id:15, name:"Parasitic Plants", emoji:"🧫",
+    bg:"linear-gradient(135deg,#4a1a2a,#8a2a4a)",
+    fact:"Dodder (Cuscuta) is a parasitic plant with no leaves or roots — it detects volatile chemicals from host plants and grows toward them, then taps directly into their vascular system.",
+    questions:[
+      { q:"Rafflesia arnoldii, the world's largest flower, is notable because it:",
+        art:"🌸🌺🌸", bg:"linear-gradient(135deg,#5a2a1a,#9a4a2a)",
+        options:["Has the most petals of any flower","Is a holoparasite with no leaves, stems, or roots","Can grow in the deepest shade","Lives only underwater"],
+        answer:1, explanation:"Rafflesia is a total holoparasite — it has no leaves, stems, roots, or chlorophyll. It lives entirely within the tissue of its Tetrastigma vine host, visible only when its huge flower bursts through." },
+      { q:"Mistletoe is described as a 'hemi-parasite.' What does this mean?",
+        art:"🌿🍃🌿", bg:"linear-gradient(135deg,#2a4a1a,#4a7a2a)",
+        options:["It only parasitizes half of its host","It can photosynthesize but steals water and minerals from the host","It alternates between parasitic and free-living stages","It parasitizes the leaves but not the roots"],
+        answer:1, explanation:"Mistletoe is green and photosynthesizes its own sugars (hemi = half). However, it still steals water and mineral nutrients by penetrating the host's xylem with specialized structures called haustoria." },
+      { q:"Which of the following is a root parasite that produces flowers above ground while its body is entirely underground?",
+        art:"🌱🔴🌱", bg:"linear-gradient(135deg,#3a1a3a,#6a2a6a)",
+        options:["Corpse flower","Broomrape (Orobanche)","Pitcher plant","Spanish moss"],
+        answer:1, explanation:"Broomrape (Orobanche) has no chlorophyll and is completely parasitic on crop roots. It attaches haustoria to the host's roots underground, emerging only to flower and set seed." }
+    ]
+  },
+  // ── 16 ──────────────────────────────────────────────────────────────────────
+  { id:16, name:"Grasses & Cereals", emoji:"🌾",
+    bg:"linear-gradient(135deg,#4a4a1a,#8a8a2a)",
+    fact:"Grass is the most ecologically successful plant family on Earth — covering 40% of land and forming the dietary base for most of humanity through wheat, rice, maize, barley, and oats.",
+    questions:[
+      { q:"Why can grasses survive heavy grazing and repeated mowing, unlike most other plants?",
+        art:"🌾🐄🌾", bg:"linear-gradient(135deg,#4a5a1a,#7a8a2a)",
+        options:["Their seeds germinate extremely quickly","Their growing point (intercalary meristem) is at the base, not the tip","They store huge reserves in their roots","They re-grow from wind-blown seeds"],
+        answer:1, explanation:"Grass meristems are at the base of leaves (intercalary meristem), protected from grazing. When the tip is removed, the base continues to produce new cells upward — a unique adaptation." },
+      { q:"Rice paddies contribute to global warming by producing which greenhouse gas?",
+        art:"🌾💧🌾", bg:"linear-gradient(135deg,#2a4a2a,#4a7a4a)",
+        options:["Carbon dioxide","Nitrous oxide only","Methane (CH₄) from anaerobic decomposition","Ozone"],
+        answer:2, explanation:"Flooded rice paddies create anaerobic conditions perfect for methane-producing archaea. Rice cultivation accounts for roughly 10% of agricultural greenhouse gas emissions globally." },
+      { q:"What is the name for the process where grass flowers release pollen into the wind?",
+        art:"🌾💨🌾", bg:"linear-gradient(135deg,#5a4a1a,#9a8a2a)",
+        options:["Entomophily","Anemophily","Hydrophily","Zoophily"],
+        answer:1, explanation:"Anemophily is wind pollination. Grasses produce huge quantities of very light, smooth pollen and have large, feathery stigmas to catch airborne grains. This is the cause of most hay fever." }
+    ]
+  },
+  // ── 17 ──────────────────────────────────────────────────────────────────────
+  { id:17, name:"Plant Defenses", emoji:"🛡️",
+    bg:"linear-gradient(135deg,#3a1a1a,#6a2a2a)",
+    fact:"When caterpillars attack a plant, it can release volatile chemicals that travel through the air and warn neighboring plants — which then start producing their own defenses before being attacked.",
+    questions:[
+      { q:"Tannins in plants serve as a chemical defense. What effect do they have on herbivores?",
+        art:"🍂🌿🍂", bg:"linear-gradient(135deg,#4a3a1a,#7a6a2a)",
+        options:["They are instantly toxic","They bind to proteins in saliva, making food taste bitter and harder to digest","They cause allergic reactions only","They are attractive to herbivores at low concentrations"],
+        answer:1, explanation:"Tannins bind to digestive enzymes and proteins, reducing nutrient availability and making plant tissue bitter and astringent. Animals learn to avoid high-tannin plants." },
+      { q:"Thorns, spines, and prickles all deter herbivores, but differ structurally. Prickles (like on roses) are:",
+        art:"🌹🌿🌹", bg:"linear-gradient(135deg,#5a1a2a,#9a2a4a)",
+        options:["Modified stems","Modified leaves","Extensions of the epidermis (bark surface)","Modified roots"],
+        answer:2, explanation:"Prickles (roses, blackberries) are outgrowths of the epidermis — they snap off easily. Thorns are modified stems (hawthorn) and spines are modified leaves (cacti) — both are more firmly attached." },
+      { q:"Some plants produce alkaloids like caffeine and nicotine primarily as:",
+        art:"☕🌿🌿", bg:"linear-gradient(135deg,#2a2a3a,#4a4a6a)",
+        options:["Energy storage compounds","Flavor compounds to attract humans","Neurotoxic defenses against insects and herbivores","Growth hormones"],
+        answer:2, explanation:"Alkaloids are nitrogen-containing compounds that interfere with animal nervous systems. Nicotine paralyzes insect receptors; caffeine is toxic to insects at natural concentrations. Their effects on humans are incidental." }
+    ]
+  },
+  // ── 18 ──────────────────────────────────────────────────────────────────────
+  { id:18, name:"Medicinal Plants", emoji:"🌿",
+    bg:"linear-gradient(135deg,#1a3a3a,#2a6a6a)",
+    fact:"Aspirin (salicylic acid) was derived from willow bark — ancient Egyptians used willow bark extracts for fever 3,500 years ago, long before the pharmaceutical compound was isolated in 1897.",
+    questions:[
+      { q:"The Madagascar periwinkle (Catharanthus roseus) provides which important class of medicines?",
+        art:"🌸💊🌸", bg:"linear-gradient(135deg,#3a1a4a,#6a2a7a)",
+        options:["Antibiotics","Vinca alkaloids used in chemotherapy (vincristine, vinblastine)","Antivirals","Blood pressure medications"],
+        answer:1, explanation:"Vincristine and vinblastine from the Madagascar periwinkle are vital anticancer drugs, used to treat childhood leukemia and Hodgkin's lymphoma. Without them, childhood leukemia survival was under 10%." },
+      { q:"Quinine, the first effective treatment for malaria, was originally extracted from:",
+        art:"🌳💊🌳", bg:"linear-gradient(135deg,#2a4a1a,#4a7a2a)",
+        options:["Willow tree bark","The bark of the Cinchona tree","Artemisia leaves","Neem tree extract"],
+        answer:1, explanation:"Cinchona tree bark (from Peru) has been used against malaria since the 1600s. Quinine was isolated in 1820. The anti-malarial artemisinin (Nobel Prize 2015) comes from Artemisia annua." },
+      { q:"Digitalis, derived from foxglove (Digitalis purpurea), is still used to treat:",
+        art:"💜🌸💜", bg:"linear-gradient(135deg,#3a1a3a,#6a2a6a)",
+        options:["Diabetes","Heart failure and atrial fibrillation","Asthma and breathing disorders","Bacterial infections"],
+        answer:1, explanation:"Digitalis glycosides strengthen heart contractions and slow the heart rate. William Withering documented its use in 1785 from folk remedies — it remains in use today as digoxin." }
+    ]
+  },
+  // ── 19 ──────────────────────────────────────────────────────────────────────
+  { id:19, name:"Plant Ecology", emoji:"🌍",
+    bg:"linear-gradient(135deg,#1a2a1a,#2a4a2a)",
+    fact:"Plants have changed Earth's atmosphere multiple times — the evolution of photosynthesis 3 billion years ago created our oxygen-rich atmosphere, making complex animal life possible.",
+    questions:[
+      { q:"A plant community that has reached a stable, long-term equilibrium with its environment is called:",
+        art:"🌳🌿🌳", bg:"linear-gradient(135deg,#2a3a1a,#4a6a2a)",
+        options:["Pioneer community","Seral community","Climax community","Edge community"],
+        answer:2, explanation:"Climax communities (e.g., temperate deciduous forests, tropical rainforests) are the final stable stage of ecological succession. They persist indefinitely unless disturbed." },
+      { q:"Allelopathy is a phenomenon where some plants:",
+        art:"🌿⚗️🌿", bg:"linear-gradient(135deg,#3a2a1a,#6a4a2a)",
+        options:["Attract insects with chemical signals","Release chemicals into the soil that inhibit the growth of neighboring plants","Communicate through underground fungal networks","Increase nitrogen fixation in their roots"],
+        answer:1, explanation:"Allelopathic plants (walnut, eucalyptus, garlic mustard) release phytotoxic compounds into the soil that suppress seed germination and growth of competing plants — chemical warfare." },
+      { q:"Phytoremediation is a technique using plants to:",
+        art:"🌱🏭🌱", bg:"linear-gradient(135deg,#2a3a2a,#4a6a4a)",
+        options:["Produce pharmaceutical compounds efficiently","Clean contaminated soil and water by absorbing heavy metals and toxins","Increase crop yields using fewer pesticides","Create more efficient biofuels"],
+        answer:1, explanation:"Hyperaccumulator plants like sunflowers and alpine pennycress absorb heavy metals (lead, arsenic, cadmium) into their tissues. After harvest, the plants are removed — cleaning the soil cheaply and sustainably." }
+    ]
+  },
+  // ── 20 ──────────────────────────────────────────────────────────────────────
+  { id:20, name:"Extraordinary Plants", emoji:"🌺",
+    bg:"linear-gradient(135deg,#4a1a1a,#8a3a2a)",
+    fact:"The Telegraph plant (Codariocalyx motorius) moves its leaves continuously in rotating, jerky motions — even without wind — possibly to maximize sunlight exposure throughout the day.",
+    questions:[
+      { q:"The Welwitschia mirabilis plant of the Namib Desert has only two leaves throughout its entire life. How long can it live?",
+        art:"🌵🏜️🌵", bg:"linear-gradient(135deg,#5a3a1a,#9a6a2a)",
+        options:["Up to 50 years","Up to 200 years","Up to 1,000 years — some specimens are over 1,500 years old","About 5 years like most desert plants"],
+        answer:2, explanation:"Welwitschia is a living fossil — a gymnosperm with no close relatives. Its two leaves grow continuously from the base, shredding at the tips. The oldest specimens are confirmed over 1,500 years by radiocarbon dating." },
+      { q:"The Sandbox Tree (Hura crepitans) disperses its seeds by:",
+        art:"💥🌳💥", bg:"linear-gradient(135deg,#4a2a1a,#8a4a2a)",
+        options:["Floating on ocean currents for years","Explosive fruit capsules that hurl seeds at 240 km/h up to 45 meters","Attracting elephants to eat and disperse seeds","Parachute structures that catch strong winds"],
+        answer:1, explanation:"The sandbox tree's pumpkin-shaped seed capsule dries and explodes with a loud bang, flinging seeds at speeds up to 240 km/h and distances of 45 meters — one of nature's most dramatic seed dispersal mechanisms." },
+      { q:"Dragon Blood Trees (Dracaena cinnabari) of Socotra Island have an unusual umbrella-shaped canopy. This shape functions to:",
+        art:"🌳🔴🌳", bg:"linear-gradient(135deg,#3a1a1a,#6a2a2a)",
+        options:["Maximize surface area for photosynthesis in low-light forests","Reduce wind resistance during desert storms","Channel fog and dew toward the roots in this water-scarce environment","Shade competitors below to prevent competition"],
+        answer:2, explanation:"On arid Socotra, the umbrella canopy channels fog and condensation from the branches down the trunk directly to the root zone — an elegant adaptation to harvest water from mist where rain is rare." }
+    ]
+  }
+];
+
+// ── STATE ────────────────────────────────────────────────────────────────────
+let state = { level:0, question:0, score:0, lives:3, levelScore:0, totalCorrect:0, answered:false };
+
+// ── INIT LEAVES ───────────────────────────────────────────────────────────────
+function initLeaves(){
+  const bg=document.getElementById('leafBg');bg.innerHTML='';
+  const emojis=['🍃','🌿','🌱','🍀','🌾','🌲','🌳'];
+  for(let i=0;i<20;i++){
+    const s=document.createElement('span');
+    s.textContent=emojis[Math.floor(Math.random()*emojis.length)];
+    s.style.left=Math.random()*100+'%';
+    s.style.animationDuration=(12+Math.random()*20)+'s';
+    s.style.animationDelay=(Math.random()*25)+'s';
+    s.style.fontSize=(28+Math.random()*48)+'px';
+    bg.appendChild(s);
+  }
+  // Level map dots
+  const map=document.getElementById('level-map');
+  map.innerHTML='';
+  LEVELS.forEach(l=>{
+    const d=document.createElement('div');
+    d.className='lm-dot';d.textContent=l.emoji;d.title='Level '+l.id+': '+l.name;
+    map.appendChild(d);
+  });
+}
+
+// ── SCREENS ───────────────────────────────────────────────────────────────────
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ── START ─────────────────────────────────────────────────────────────────────
+function startGame(){
+  state={level:0,question:0,score:0,lives:3,levelScore:0,totalCorrect:0,answered:false};
+  initLeaves();
+  showScreen('game-screen');
+  loadQuestion();
+}
+
+// ── LOAD QUESTION ─────────────────────────────────────────────────────────────
+function loadQuestion(){
+  state.answered=false;
+  const lvl=LEVELS[state.level];
+  const qData=lvl.questions[state.question];
+  const qi=state.question, tq=lvl.questions.length;
+
+  document.getElementById('level-num').textContent=lvl.id;
+  document.getElementById('level-name').textContent=lvl.name;
+  document.getElementById('score-display').textContent=state.score;
+  document.getElementById('q-counter').textContent=`Question ${qi+1} of ${tq}`;
+  document.getElementById('card-level-tag').textContent=`Level ${lvl.id}`;
+
+  // In-level progress
+  document.getElementById('progress-fill').style.width=(qi/tq*100)+'%';
+
+  // Overall progress
+  const overall=state.level/LEVELS.length*100;
+  document.getElementById('overall-fill').style.width=overall+'%';
+  document.getElementById('overall-label').textContent=state.level+'/20';
+
+  renderLives();
+
+  // Art
+  const art=document.getElementById('plant-art');
+  const chars=[...qData.art];
+  art.innerHTML=`
+    <span class="plant-deco" style="left:8%;top:15%">${chars[0]||'🌿'}</span>
+    <span class="plant-emoji-main">${chars[1]||'🌱'}</span>
+    <span class="plant-deco" style="right:8%;bottom:15%">${chars[2]||'🌿'}</span>`;
+  document.getElementById('card-illustration').style.background=qData.bg;
+
+  document.getElementById('q-number').textContent=`QUESTION ${qi+1}`;
+  document.getElementById('question-text').textContent=qData.q;
+
+  const letters=['A','B','C','D'];
+  const grid=document.getElementById('options-grid');
+  grid.innerHTML='';
+  qData.options.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn';
+    btn.innerHTML=`<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick=()=>selectAnswer(i);
+    grid.appendChild(btn);
+  });
+
+  const fb=document.getElementById('feedback-bar');
+  fb.className='feedback-bar';fb.style.display='none';
+  document.getElementById('next-btn').className='btn-next';
+
+  const card=document.getElementById('quiz-card');
+  card.style.animation='none';card.offsetHeight;
+  card.style.animation='cardIn .5s cubic-bezier(.34,1.56,.64,1)';
+}
+
+// ── SELECT ANSWER ─────────────────────────────────────────────────────────────
+function selectAnswer(chosen){
+  if(state.answered)return;
+  state.answered=true;
+  const lvl=LEVELS[state.level], qData=lvl.questions[state.question];
+  const correct=qData.answer, pts=10;
+  const btns=document.querySelectorAll('.option-btn');
+  btns.forEach(b=>b.disabled=true);
+  const fb=document.getElementById('feedback-bar');
+  const fbIcon=document.getElementById('feedback-icon');
+  const fbText=document.getElementById('feedback-text');
+  if(chosen===correct){
+    btns[chosen].classList.add('correct');
+    state.score+=pts;state.levelScore+=pts;state.totalCorrect++;
+    document.getElementById('score-display').textContent=state.score;
+    fb.className='feedback-bar correct-fb show';
+    fbIcon.textContent='✅';
+    fbText.innerHTML=`<strong>Correct! +${pts} pts</strong>${qData.explanation}`;
+  } else {
+    btns[chosen].classList.add('wrong');btns[correct].classList.add('correct');
+    state.lives=Math.max(0,state.lives-1);renderLives();
+    fb.className='feedback-bar wrong-fb show';
+    fbIcon.textContent='❌';
+    fbText.innerHTML=`<strong>Not quite!</strong>${qData.explanation}`;
+  }
+  fb.style.display='flex';
+  document.getElementById('next-btn').classList.add('show');
+}
+
+// ── NEXT QUESTION ─────────────────────────────────────────────────────────────
+function nextQuestion(){
+  state.question++;
+  if(state.question>=LEVELS[state.level].questions.length) showLevelComplete();
+  else loadQuestion();
+}
+
+// ── LIVES ─────────────────────────────────────────────────────────────────────
+function renderLives(){
+  const el=document.getElementById('lives-display');el.innerHTML='';
+  for(let i=0;i<3;i++){
+    const s=document.createElement('span');
+    s.className='heart'+(i>=state.lives?' lost':'');
+    s.textContent='❤️';el.appendChild(s);
+  }
+}
+
+// ── LEVEL COMPLETE ────────────────────────────────────────────────────────────
+function showLevelComplete(){
+  const lvl=LEVELS[state.level];
+  const maxPts=lvl.questions.length*10;
+  const stars=state.levelScore>=maxPts?3:state.levelScore>=maxPts*.6?2:1;
+
+  document.getElementById('lc-trophy').textContent=lvl.emoji;
+  document.getElementById('lc-level').textContent=lvl.name.toUpperCase();
+  document.getElementById('lc-score-val').textContent=state.levelScore+'/'+maxPts;
+  document.getElementById('lc-fact-text').textContent=lvl.fact;
+  document.getElementById('lc-overall').textContent=`Level ${lvl.id} of 20 complete · Total Score: ${state.score}`;
+
+  const row=document.getElementById('stars-row');row.innerHTML='';
+  for(let i=0;i<3;i++){
+    const s=document.createElement('span');s.className='star';
+    s.textContent=i<stars?'⭐':'☆';s.style.opacity=i<stars?'1':'0.3';
+    row.appendChild(s);
+  }
+
+  const btn=document.getElementById('continue-btn');
+  if(state.level>=LEVELS.length-1){
+    btn.textContent='🏆 See Final Results';btn.onclick=showFinal;
+  } else {
+    btn.textContent=`Continue to Level ${state.level+2} →`;btn.onclick=nextLevel;
+  }
+  state.levelScore=0;
+  showScreen('level-complete-screen');
+}
+
+// ── NEXT LEVEL ────────────────────────────────────────────────────────────────
+function nextLevel(){
+  state.level++;
+  if(state.level>=LEVELS.length){showFinal();return;}
+  state.question=0;state.levelScore=0;
+  showScreen('game-screen');loadQuestion();
+}
+
+// ── FINAL ─────────────────────────────────────────────────────────────────────
+function showFinal(){
+  const totalQ=LEVELS.reduce((s,l)=>s+l.questions.length,0);
+  const totalPts=totalQ*10;
+  const pct=Math.round(state.totalCorrect/totalQ*100);
+  document.getElementById('final-score-big').innerHTML=state.score+`<span>/${totalPts}</span>`;
+  document.getElementById('final-correct').textContent=state.totalCorrect;
+  document.getElementById('final-accuracy').textContent=pct+'%';
+
+  let rank,emoji;
+  if(pct>=95){rank='Grand Master Botanist';emoji='🌺';}
+  else if(pct>=85){rank='Master Botanist';emoji='🌸';}
+  else if(pct>=70){rank='Plant Whisperer';emoji='🌳';}
+  else if(pct>=55){rank='Botanical Explorer';emoji='🌿';}
+  else if(pct>=40){rank='Curious Gardener';emoji='🌱';}
+  else{rank='Seedling Scholar';emoji='🫘';}
+
+  document.getElementById('rank-badge').textContent=`${emoji} ${rank}`;
+  showScreen('final-screen');
+}
+
+initLeaves();
+</script>
+</body>
+</html>
